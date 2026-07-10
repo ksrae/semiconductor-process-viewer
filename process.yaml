@@ -1,0 +1,83 @@
+# 반도체 공정 정의 파일
+#
+# ── 좌표계 ──────────────────────────────────────────────
+#   x, y : 웨이퍼를 위에서 내려다본 평면 (무대 전체 = 0 ~ 100)
+#   z    : 높이. 쌓는 방향 (z-up). z=0이 맨 바닥
+#   box  : 직육면체를 대각선 양 끝 두 점으로 정의
+#          min = [작은 x, 작은 y, 작은 z] 모서리
+#          max = [큰 x, 큰 y, 큰 z] 모서리   (세 축 모두 min < max)
+#
+# ── action ──────────────────────────────────────────────
+#   deposit — 재료 증착. 이미 차 있는 공간은 침범하지 못하고 빈 공간만 채운다
+#   etch    — 식각. box 영역 안의 모든 재료를 제거한다 (재질 불문)
+#
+# ── 자주 쓰는 패턴 ────────────────────────────────────────
+#   위에 쌓기   : 새 층의 min.z = 아래층의 max.z
+#   판 곳 채우기 : etch와 똑같은 box로 deposit (빈 공간만 채우므로 구멍만 채워짐)
+#   중앙 배치   : min과 max가 중심(50) 기준 대칭 (예: 30~70, 40~60)
+#
+# 자세한 해설: STUDY_GUIDE.md 6.7절
+
+name: "Semiconductor Process Demo"
+
+steps:
+  # ① 기판: 무대 전체(100×100)를 덮는 바닥. z 0~20 → 두께 20
+  - name: "Silicon Substrate"
+    action: deposit
+    material: silicon
+    box: { min: [0, 0, 0], max: [100, 100, 20] }
+
+  # ② 산화막: min.z=20 = 기판의 max.z → 기판 바로 위에 딱 붙여 쌓기. 두께 15
+  - name: "Oxide Growth"
+    action: deposit
+    material: oxide
+    box: { min: [0, 0, 20], max: [100, 100, 35] }
+
+  # ③ 트렌치: x·y 30~70 = 중심(50) 기준 ±20 중앙 정렬.
+  #    min.z=10 < 실리콘 꼭대기(20) → 산화막을 관통해 실리콘을 10 깊이 파고든다.
+  #    max.z=35 = 현재 표면 (표면보다 높게 줘도 무방 — 재료 있는 곳만 깎임)
+  - name: "Trench Etch"
+    action: etch
+    box: { min: [30, 30, 10], max: [70, 70, 35] }
+
+  # ④ 금속 채움: ③과 똑같은 box → 방금 판 트렌치만 정확히 채워진다
+  - name: "Metal Fill"
+    action: deposit
+    material: metal
+    box: { min: [30, 30, 10], max: [70, 70, 35] }
+
+  # ⑤ CMP(평탄화): 전면(0~100)에서 z=33 윗부분을 싹 깎아 표면을 평평하게.
+  #    max.z=36은 표면(35)보다 높기만 하면 되는 여유값
+  - name: "Metal CMP"
+    action: etch
+    box: { min: [0, 0, 33], max: [100, 100, 36] }
+
+  # ⑥ 절연 캡: min.z=33 = CMP 후의 새 표면 위에 쌓기. 두께 7
+  - name: "Oxide Cap"
+    action: deposit
+    material: oxide
+    box: { min: [0, 0, 33], max: [100, 100, 40] }
+
+  # ⑦ via 구멍: 트렌치(30~70)보다 좁은 40~60, 역시 중앙 정렬.
+  #    z 33~40 = 캡 두께 전체 → 구멍 바닥이 금속 윗면(33)에 닿는다
+  - name: "Via Etch"
+    action: etch
+    box: { min: [40, 40, 33], max: [60, 60, 40] }
+
+  # ⑧ via 채움: ⑦과 똑같은 box → 구멍만 금속으로 채워 아래 금속과 연결
+  - name: "Via Metal Fill"
+    action: deposit
+    material: metal
+    box: { min: [40, 40, 33], max: [60, 60, 40] }
+
+  # ⑨ 상부 배선: min.z=40 = 캡 윗면 위에 쌓기.
+  #    x 20~80은 길고 y 45~55는 좁은 선(線) 모양 — via 위를 가로질러 연결
+  - name: "Top Metal Line"
+    action: deposit
+    material: metal
+    box: { min: [20, 45, 40], max: [80, 55, 45] }
+
+materials:
+  silicon: { color: "#8a8f98", opacity: 1.0 }   # 회색, 불투명
+  oxide:   { color: "#4a90d9", opacity: 0.55 }  # 파랑, 반투명 (내부가 비쳐 보임)
+  metal:   { color: "#e8b93e", opacity: 1.0 }   # 금색, 불투명

@@ -1,0 +1,53 @@
+# 세 OS용 실행 파일을 한 번에 빌드하는 GitHub Actions 워크플로.
+#
+# 사용법:
+#   1. 이 프로젝트를 git 저장소로 만들어 GitHub에 push
+#   2. GitHub 저장소 → Actions 탭 → "Build executables" → Run workflow
+#   3. 완료 후 Artifacts에서 OS별 압축 파일 다운로드
+#
+# 네이티브 앱은 크로스 컴파일이 안 되므로 (맥에서 .exe를 못 만듦)
+# 각 OS의 러너에서 각자 빌드하는 것이 표준 방식이다.
+
+name: Build executables
+
+on:
+  workflow_dispatch:   # Actions 탭에서 수동 실행
+  push:
+    tags: ["v*"]       # v1.0 같은 태그를 push해도 실행
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt pyinstaller
+
+      - name: Run tests
+        run: python -m pytest tests/
+
+      # Linux 러너는 GUI 라이브러리가 없어 Qt 의존성 설치가 필요
+      - name: Install Linux system libs
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0
+
+      - name: Build with PyInstaller
+        run: pyinstaller --noconfirm SemiconductorProcessViewer.spec
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SemiconductorProcessViewer-${{ runner.os }}
+          path: dist/
