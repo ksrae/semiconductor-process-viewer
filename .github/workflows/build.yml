@@ -46,6 +46,12 @@ jobs:
       - name: Build with PyInstaller
         run: pyinstaller --noconfirm SemiconductorProcessViewer.spec
 
+      # macOS는 dist/에 COLLECT 폴더와 .app 번들이 둘 다 생성돼 내용이 중복된다.
+      # 실행에는 .app만 필요하므로 COLLECT 폴더를 지워 압축 크기를 절반으로 줄인다.
+      - name: Keep only .app bundle (macOS)
+        if: runner.os == 'macOS'
+        run: rm -rf dist/SemiconductorProcessViewer
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
