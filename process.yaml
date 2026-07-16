@@ -33,18 +33,18 @@ steps:
     material: oxide
     box: { min: [0, 0, 20], max: [100, 100, 35] }
 
-  # ③ 트렌치: x·y 30~70 = 중심(50) 기준 ±20 중앙 정렬.
+  # ③ 트렌치: x 20~80 × y 35~65 = 가로로 긴 직사각형, 중심(50) 기준 중앙 정렬.
   #    min.z=10 < 실리콘 꼭대기(20) → 산화막을 관통해 실리콘을 10 깊이 파고든다.
   #    max.z=35 = 현재 표면 (표면보다 높게 줘도 무방 — 재료 있는 곳만 깎임)
   - name: "Trench Etch"
     action: etch
-    box: { min: [30, 30, 10], max: [70, 70, 35] }
+    box: { min: [20, 35, 10], max: [80, 65, 35] }
 
-  # ④ 금속 채움: ③과 똑같은 box → 방금 판 트렌치만 정확히 채워진다
+  # ④ 금속 채움: ③과 똑같은 box → 방금 판 직사각형 트렌치만 정확히 채워진다
   - name: "Metal Fill"
     action: deposit
     material: metal
-    box: { min: [30, 30, 10], max: [70, 70, 35] }
+    box: { min: [20, 35, 10], max: [80, 65, 35] }
 
   # ⑤ CMP(평탄화): 전면(0~100)에서 z=33 윗부분을 싹 깎아 표면을 평평하게.
   #    max.z=36은 표면(35)보다 높기만 하면 되는 여유값
@@ -55,7 +55,7 @@ steps:
   # ⑥ 절연 캡: min.z=33 = CMP 후의 새 표면 위에 쌓기. 두께 7
   - name: "Oxide Cap"
     action: deposit
-    material: oxide
+    material: oxide2
     box: { min: [0, 0, 33], max: [100, 100, 40] }
 
   # ⑦ via 구멍: 트렌치(30~70)보다 좁은 40~60, 역시 중앙 정렬.
@@ -80,4 +80,5 @@ steps:
 materials:
   silicon: { color: "#8a8f98", opacity: 1.0 }   # 회색, 불투명
   oxide:   { color: "#4a90d9", opacity: 0.55 }  # 파랑, 반투명 (내부가 비쳐 보임)
+  oxide2:   { color: "green", opacity: 0.55 }  # 파랑, 반투명 (내부가 비쳐 보임)
   metal:   { color: "#e8b93e", opacity: 1.0 }   # 금색, 불투명

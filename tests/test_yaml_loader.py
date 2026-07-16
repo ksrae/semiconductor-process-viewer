@@ -23,7 +23,7 @@ def test_load_sample_process():
     assert len(proc.steps) == 9
     assert proc.steps[0].action is Action.DEPOSIT
     assert proc.steps[2].action is Action.ETCH
-    assert set(proc.materials) == {"silicon", "oxide", "metal"}
+    assert set(proc.materials) == {"silicon", "oxide", "oxide2", "metal"}
     assert proc.materials["oxide"].opacity == pytest.approx(0.55)
 
 
@@ -85,17 +85,17 @@ def test_build_scene_full_sample():
     # 스텝 0개 = 빈 씬
     assert build_scene(proc.steps, 0) == []
 
-    # 스텝 4 (Metal Fill)까지: 트렌치(40×40, 산화막 관통 + 실리콘 10 깊이 = 높이 25)가
+    # 스텝 4 (Metal Fill)까지: 직사각형 트렌치(60×30, 산화막 관통 + 실리콘 10 깊이 = 높이 25)가
     # metal로 정확히 채워짐
     pieces = build_scene(proc.steps, 4)
     groups = group_by_material(pieces)
     metal_vol = sum(b.volume() for b in groups["metal"])
-    assert metal_vol == pytest.approx(40 * 40 * 25)
+    assert metal_vol == pytest.approx(60 * 30 * 25)
 
     # 스텝 3 (Trench Etch)까지: 실리콘도 깎여 있어야 한다 (기판 관통 확인)
     pieces3 = build_scene(proc.steps, 3)
     si_vol = sum(b.volume() for b in group_by_material(pieces3)["silicon"])
-    assert si_vol == pytest.approx(100 * 100 * 20 - 40 * 40 * 10)
+    assert si_vol == pytest.approx(100 * 100 * 20 - 60 * 30 * 10)
 
     # 전체 실행: 조각들이 서로 겹치지 않아야 한다
     import itertools
@@ -103,5 +103,5 @@ def test_build_scene_full_sample():
     for a, b in itertools.combinations(pieces, 2):
         assert not a.box.intersects(b.box)
 
-    # Top Metal Line까지 끝나면 세 재질이 모두 존재
-    assert set(group_by_material(pieces)) == {"silicon", "oxide", "metal"}
+    # Top Metal Line까지 끝나면 네 재질이 모두 존재
+    assert set(group_by_material(pieces)) == {"silicon", "oxide", "oxide2", "metal"}
