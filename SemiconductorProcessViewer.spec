@@ -14,9 +14,19 @@ UNUSED_QT = (
 )
 
 
+# 플랫폼마다 파일명 규칙이 다르다:
+#   macOS   → QtWebEngine.framework      ("Qt~" 그대로)
+#   Linux   → libQt6WebEngineCore.so.6   ("Qt6~" 형태)
+#   Windows → Qt6WebEngineCore.dll       ("Qt6~" 형태)
+# 그래서 "Qt~"와 "Qt6~" 두 표기를 모두 걸러야 Linux/Windows 빌드에서도 빠진다.
+UNUSED_QT_PATTERNS = tuple(UNUSED_QT) + tuple(
+    name.replace("Qt", "Qt6", 1) for name in UNUSED_QT
+)
+
+
 def keep(entry):
     dest = entry[0]
-    return not any(name in dest for name in UNUSED_QT)
+    return not any(name in dest for name in UNUSED_QT_PATTERNS)
 
 
 a = Analysis(
